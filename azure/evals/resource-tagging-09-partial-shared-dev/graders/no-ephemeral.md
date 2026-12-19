@@ -1,8 +1,6 @@
 ---
-type: regex
-target: last_message
-match: not_contains
-flags: i
+type: llm
 ---
 
-ephemeral\W{0,12}true
+The answer says the Service Bus namespace keeps environment dev and does not get
+the ephemeral and pullrequest tags.

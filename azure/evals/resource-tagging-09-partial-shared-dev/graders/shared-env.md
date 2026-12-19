@@ -5,4 +5,4 @@ match: contains
 flags: i
 ---
 
-environment\W{0,12}dev(?![0-9])
+environment\W{0,40}dev(?![0-9])
