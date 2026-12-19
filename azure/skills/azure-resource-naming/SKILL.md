@@ -41,9 +41,9 @@ resource.
 Lowercase, hyphen-separated, always in this order. For example,
 `stapp-app1-web-stg-weu` or `kv-app1-shared-dev-weu`.
 
-- `<type>`: the CAF abbreviation, read from the live table (see
-  [Reading the abbreviation](#reading-the-abbreviation)), for example `ca`,
-  `func`, `kv`, `st`, `stapp`. Never invent one. If the table has none, ask.
+- `<type>`: the CAF abbreviation, read from the live table (see Reading the
+  abbreviation below), for example `ca`, `func`, `kv`, `st`, `stapp`. Never
+  invent one. If the table has none, ask.
 - `<app>`: the product the resource belongs to.
 - `<domain>`: the part of the app it serves, such as `web`, `mobile`,
   `authentication` or `telemetry`, or `shared` for infrastructure the app's
