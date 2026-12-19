@@ -143,11 +143,11 @@ lists and why both come from the same variables.
 
 Back the IaC check with an Azure Policy assignment that denies a tag value
 outside the list, for whatever is created outside the IaC. For `environment`,
-the policy also allows the pattern `pr<NUMBER>` (a `match` condition on `pr`
-followed by one to five digits, next to the list, so other `pr`-prefixed values
-stay denied), which no fixed list holds, and it leaves `pullrequest` out, since
-that tag has no list. A policy built from the list alone denies every per-PR
-resource.
+the policy also allows the pattern `pr<NUMBER>` (five `match` conditions in an
+`anyOf`, `pr#` to `pr#####`, because `match` has a fixed length and `#` is one
+digit, next to the list, so other `pr`-prefixed values stay denied), which no
+fixed list holds, and it leaves `pullrequest` out, since that tag has no list. A
+policy built from the list alone denies every per-PR resource.
 
 ## Gotchas
 
