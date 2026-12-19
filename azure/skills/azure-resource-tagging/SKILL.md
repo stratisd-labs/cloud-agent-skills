@@ -56,6 +56,8 @@ Traffic Manager rejects spaces. Lowercase letters alone work on every type.
 | `managedby`    | The repository whose IaC manages it      | Yes             |
 | `webdomain`    | The custom hostname it serves; see below | Never           |
 | `vmuser`       | The login account; virtual machines only | No              |
+| `ephemeral`    | `true`; per-PR resources only            | Yes             |
+| `pullrequest`  | The pull request number; per-PR only     | Yes             |
 
 `environment`, `app`, `domain` and `region` take their values from [estate
 vocabulary][vocab]: the environment values and the region codes. A product uses
@@ -88,6 +90,24 @@ Virtual machines also get `vmuser`: the account you log in as, such as
 - If you log in as another account than the admin one, `vmuser` names that
   account instead.
 
+## Per-PR resources
+
+A resource created for one pull request has `environment=pr<NUMBER>` in the name
+and in the tag, and two more tags, so leftovers can be found and swept:
+
+- **`ephemeral=true`** marks everything temporary, so a cleanup job and a cost
+  report find it with one filter.
+- **`pullrequest=<NUMBER>`** lets the cleanup job check whether that pull
+  request is still open. The repository comes from the existing `managedby` tag.
+  The value is the bare number, never `#123`: some resource types refuse `#` in
+  tag values.
+
+Only per-PR resources get them. Never put `ephemeral` or `pullrequest` on a
+resource of `dev`, `stg`, `prod` or `global`, and never `environment=pr<NUMBER>`
+on one. In a partial per-PR environment, the copies made for the pull request
+carry all three; every service they share with other environments keeps
+`environment=dev` and gets neither tag.
+
 ## `webdomain`
 
 Set it only on resources that answer on a real, custom hostname: Static Web
@@ -114,12 +134,12 @@ What it's for:
 
 ## Closed value lists
 
-Every tag except `owner`, `managedby`, `webdomain` and `vmuser` has a closed
-list of allowed values, written once in the project's IaC. A plan or build fails
-on any other value, and a new value goes into the list first. `environment`,
-`app`, `domain` and `region` share their lists with the resource names; see
-[estate vocabulary][vocab] for those lists and why both come from the same
-variables.
+Every tag except `owner`, `managedby`, `webdomain`, `vmuser` and `pullrequest`
+has a closed list of allowed values (`ephemeral` has one: `true`), written once
+in the project's IaC. A plan or build fails on any other value, and a new value
+goes into the list first. `environment`, `app`, `domain` and `region` share
+their lists with the resource names; see [estate vocabulary][vocab] for those
+lists and why both come from the same variables.
 
 Back the IaC check with an Azure Policy assignment that denies a tag value
 outside the list, for whatever is created outside the IaC.
@@ -194,7 +214,9 @@ For each resource and resource group, give:
    param domain string
    // This product's subset of the environment values in estate vocabulary
    @allowed(['dev01', 'dev02', 'dev', 'stg', 'prod', 'global'])
-   param env string
+   param baseEnv string
+   // Set only for a per-PR environment, which is `pr<NUMBER>`
+   param prNumber int = 0
    @allowed(['weu'])
    param regionCode string
    @allowed(['<BUSINESS_UNIT>'])
@@ -203,7 +225,12 @@ For each resource and resource group, give:
    param opsTeam string
    param siteHost string = '' // the hostname the custom domain binds
 
-   var groupTags = {
+   var env = prNumber > 0 ? 'pr${prNumber}' : baseEnv
+   var perPrTags = prNumber > 0 ? {
+     ephemeral: 'true'
+     pullrequest: string(prNumber)
+   } : {}
+   var baseTags = {
      environment: env
      app: app
      domain: domain
@@ -212,6 +239,7 @@ For each resource and resource group, give:
      owner: '<TEAM_MAILBOX>'
      managedby: '<ORG>/<REPO>'
    }
+   var groupTags = union(baseTags, perPrTags)
    var tags = union(groupTags, { opsteam: opsTeam })
    var siteTags = empty(siteHost) ? tags : union(tags, { webdomain: siteHost })
    ```

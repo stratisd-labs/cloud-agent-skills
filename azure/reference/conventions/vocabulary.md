@@ -23,12 +23,22 @@ numbered dev environments. A value outside the set is never valid.
 | `dev01`…`dev99` | Identical dev environments, for parallel testing |
 | `stg`           | Staging, from the same definition as production  |
 | `prod`          | Production                                       |
+| `pr<NUMBER>`    | One pull request's environment, such as `pr123`  |
 | `global`        | What every environment uses, such as IaC state   |
 
 `release` is not an environment value. It's the definition `stg` and `prod` are
 both built from, such as the Terraform module each calls with its own values. It
 holds no resources, so nothing is named or tagged `release`, and nothing is
 shared between staging and production.
+
+`pr<NUMBER>` is `pr` and the pull request number, such as `pr123`: up to five
+digits, so seven characters at most, the longest environment value. It's a
+pattern, not a list entry, so the closed list doesn't hold every number. Only
+resources created for that pull request carry it, and they are destroyed with
+it. In a partial per-PR environment, only the per-PR copies are `pr<NUMBER>`;
+every service they share with other environments stays `dev`. Per-PR resources
+also carry the `ephemeral` and `pullrequest` tags, see `azure-resource-tagging`.
+`environments-choose-shape` decides whether a product gets per-PR environments.
 
 Once there are numbered dev environments, a resource they all share uses `dev`
 with the `shared` domain: `sbns-<app>-shared-dev-<region>`, tagged
@@ -55,7 +65,31 @@ message bus with it. `test` isn't in the set: `stg` covers it.
 ```bicep
 // The subset this product's shape uses, from the set above
 @allowed(['dev01', 'dev02', 'dev', 'stg', 'prod', 'global'])
-param env string
+param baseEnv string
+// Set only for a per-PR environment: its pull request number
+@minValue(0)
+@maxValue(99999)
+param prNumber int = 0
+
+var env = prNumber > 0 ? 'pr${prNumber}' : baseEnv
+```
+
+In Terraform, take the pull request number as its own variable and build the
+environment from it, so a free-text `env` can't carry a wrong value:
+
+```hcl
+variable "pr_number" {
+  type    = number
+  default = 0
+  validation {
+    condition     = var.pr_number >= 0 && var.pr_number <= 99999
+    error_message = "pr_number is a pull request number, 0 for none."
+  }
+}
+
+locals {
+  env = var.pr_number > 0 ? "pr${var.pr_number}" : var.base_env
+}
 ```
 
 ### Cost impact
