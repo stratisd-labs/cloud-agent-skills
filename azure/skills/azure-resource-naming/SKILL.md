@@ -108,15 +108,16 @@ fit before proposing. Shorten the app or the domain, never the other components.
 The room below counts both together, with the hyphen between them, for a
 three-letter region and no suffix.
 
-| Type            | Limit | Room in `dev01` | Room in `release` |
-| --------------- | ----- | --------------- | ----------------- |
-| Key vault       | 24    | 11              | 9                 |
-| Storage account | 24    | 14, no hyphen   | 12, no hyphen     |
-| Container app   | 32    | 19              | 17                |
-| Function app    | 32\*  | 17              | 15                |
+| Type            | Limit | Room in `dev01` | Room in `global` |
+| --------------- | ----- | --------------- | ---------------- |
+| Key vault       | 24    | 11              | 10               |
+| Storage account | 24    | 14, no hyphen   | 13, no hyphen    |
+| Container app   | 32    | 19              | 18               |
+| Function app    | 32\*  | 17              | 16               |
 
-A four-letter region such as `eus2` takes one more, and a suffix three more (two
-without hyphens). `prod` and `stg` leave one and two more than `dev01`.
+`global` is the longest environment value, at six characters. A four-letter
+region such as `eus2` takes one more, and a suffix three more (two without
+hyphens). `prod` and `stg` leave one and two more than `dev01`.
 
 \* The function app name allows 60 characters, but keep it to 32: longer names
 can collide on host ID, and this pattern's environment twins, such as `dev01`
@@ -177,7 +178,7 @@ For each resource, give:
    @allowed(['web', 'shared'])
    param domain string
    // This product's subset of the environment values in estate vocabulary
-   @allowed(['dev01', 'dev02', 'dev', 'stg', 'prod', 'release', 'global'])
+   @allowed(['dev01', 'dev02', 'dev', 'stg', 'prod', 'global'])
    param env string
    param regionCode string
 

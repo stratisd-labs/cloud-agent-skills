@@ -23,8 +23,12 @@ numbered dev environments. A value outside the set is never valid.
 | `dev01`…`dev99` | Identical dev environments, for parallel testing |
 | `stg`           | Staging, from the same definition as production  |
 | `prod`          | Production                                       |
-| `release`       | What `stg` and `prod` share                      |
 | `global`        | What every environment uses, such as IaC state   |
+
+`release` is not an environment value. It's the definition `stg` and `prod` are
+both built from, such as the Terraform module each calls with its own values. It
+holds no resources, so nothing is named or tagged `release`, and nothing is
+shared between staging and production.
 
 Once there are numbered dev environments, a resource they all share uses `dev`
 with the `shared` domain: `sbns-<app>-shared-dev-<region>`, tagged
@@ -50,7 +54,7 @@ message bus with it. `test` isn't in the set: `stg` covers it.
 
 ```bicep
 // The subset this product's shape uses, from the set above
-@allowed(['dev01', 'dev02', 'dev', 'stg', 'prod', 'release', 'global'])
+@allowed(['dev01', 'dev02', 'dev', 'stg', 'prod', 'global'])
 param env string
 ```
 

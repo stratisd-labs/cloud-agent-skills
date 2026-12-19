@@ -193,7 +193,7 @@ For each resource and resource group, give:
    @allowed(['web', 'shared'])
    param domain string
    // This product's subset of the environment values in estate vocabulary
-   @allowed(['dev01', 'dev02', 'dev', 'stg', 'prod', 'release', 'global'])
+   @allowed(['dev01', 'dev02', 'dev', 'stg', 'prod', 'global'])
    param env string
    @allowed(['weu'])
    param regionCode string
