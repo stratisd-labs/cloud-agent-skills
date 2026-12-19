@@ -41,8 +41,9 @@ resource.
 Lowercase, hyphen-separated, always in this order. For example,
 `stapp-app1-web-stg-weu` or `kv-app1-shared-dev-weu`.
 
-- `<type>`: the CAF abbreviation, for example `ca`, `func`, `kv`, `st`, `stapp`.
-  Never invent one. If CAF has none, ask.
+- `<type>`: the CAF abbreviation, read from the live table (see Reading the
+  abbreviation below), for example `ca`, `func`, `kv`, `st`, `stapp`. Never
+  invent one. If the table has none, ask.
 - `<app>`: the product the resource belongs to.
 - `<domain>`: the part of the app it serves, such as `web`, `mobile`,
   `authentication` or `telemetry`, or `shared` for infrastructure the app's
@@ -54,6 +55,19 @@ Lowercase, hyphen-separated, always in this order. For example,
 
 Resource groups follow the same pattern, one per app domain per environment:
 `rg-<app>-<domain>-<env>-<region>`.
+
+### Reading the abbreviation
+
+CAF changes its abbreviations over time, and a remembered one goes stale without
+anyone noticing. So the live table is the only source for `<type>`:
+
+1. Before proposing any name, fetch the [abbreviation table][caf-abbr] with the
+   Learn MCP (`microsoft_docs_fetch`).
+2. For each resource in the change, take the abbreviation from the row for its
+   provider namespace and kind. Match on the namespace, not on the display name
+   alone.
+3. Never take it from memory, and never from the examples in this skill: they
+   show the pattern, not the table.
 
 ### Shared vocabulary
 
@@ -114,6 +128,10 @@ give the host name its own short scheme.
 
 ## Gotchas
 
+- **Abbreviations change, so a remembered one can be stale.** PostgreSQL
+  flexible server is `pgsql`, not `psql`, and a private endpoint is `pep`, not
+  `pe`. Neither shows up as an error: the name is accepted, and fixing it later
+  means deleting and recreating the resource.
 - **Key vault names stay reserved after deletion.** A soft-deleted vault keeps
   its global name for the whole retention period, 7 to 90 days, and purge
   protection makes that unskippable. Tearing down and redeploying the same name
@@ -123,7 +141,11 @@ give the host name its own short scheme.
 
 ## Checks before proposing
 
-All read-only. Run the ones that apply:
+First, for every resource type in the change: the abbreviation was read from the
+fetched table, not recalled. If the table couldn't be fetched, say so and stop:
+don't fall back to memory.
+
+Then these, all read-only. Run the ones that apply:
 
 ```bash
 # Name taken in the resource group?
@@ -141,7 +163,9 @@ az keyvault list-deleted --resource-type vault \
 
 For each resource, give:
 
-1. The proposed name, and its length against the type's limit.
+1. The proposed name, and its length against the type's limit. Quote the table
+   row it came from next to it: resource, provider namespace and abbreviation. A
+   reviewer can then see where the `<type>` came from.
 2. Which checks ran and what they returned, or why a check was skipped.
 3. An IaC snippet in the project's IaC language that builds the name from the
    closed lists, so the resource group, the resources and the tags share one
@@ -188,10 +212,14 @@ For each resource, give:
    output "compact" { value = replace(local.base, "-", "") }
    ```
 
+When reviewing names that already exist, compare each `<type>` prefix with the
+fetched table and report every one that doesn't match as a deviation, with the
+current abbreviation. Don't rename anything.
+
 Flag any length overflow, taken name, or value outside the project's lists as a
 blocker, not a note. A missing domain is a blocker too: ask for it.
 
-Last verified: 2026-10-25
+Last verified: 2026-12-19
 
 [vocab]: ../../reference/conventions/vocabulary.md
 [hostid]: ../../reference/azure-functions/configuration.md

@@ -5,6 +5,20 @@ All notable changes to the `azure` plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Each release is tagged
 `azure--vX.Y.Z`.
 
+## [2.0.1] - 2026-12-19
+
+### Changed
+
+- `azure-resource-naming` takes the `<type>` abbreviation only from the live CAF
+  abbreviation table, fetched with the Learn MCP (`microsoft_docs_fetch`) before
+  any name is proposed, for every resource type in the change. It never comes
+  from memory or from the skill's examples. The output quotes the table row
+  (resource, provider namespace, abbreviation) next to each name, and the checks
+  list the read as a step. The gotchas note that abbreviations change: `pgsql`,
+  not `psql`, for PostgreSQL flexible server, and `pep`, not `pe`, for private
+  endpoint. When reviewing existing names, every prefix that doesn't match the
+  current table is reported as a deviation.
+
 ## [2.0.0] - 2026-10-25
 
 ### Changed
