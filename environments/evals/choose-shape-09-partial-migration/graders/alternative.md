@@ -2,7 +2,7 @@
 type: regex
 target: last_message
 match: contains
-flags: is
+flags: i
 ---
 
-full|wait
+full\s{0,3}(?:per.{0,3}pr\s{0,3})?environment|wait\s{0,6}for\s{0,3}dev

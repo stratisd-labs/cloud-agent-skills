@@ -59,7 +59,8 @@ made for the pull request carry them; whatever they share stays `dev`.
   `dev`'s state. The state store and the pipeline identity live in `global`.
 - **Lifecycle:** apply when the pull request opens or is marked ready, apply on
   every push, and when it closes or merges destroy first and delete the state
-  key second. If the destroy fails, keep the key: the sweep needs it.
+  key second. If the destroy fails, keep the key until the resource group is
+  gone: the sweep deletes it then, see The sweep.
 - **Data and secrets:** seeded synthetic data only, never a copy of production,
   and no production secret or identity. The pipeline identity that creates these
   groups needs a role wide enough to create a resource group, so it is its own
@@ -67,8 +68,8 @@ made for the pull request carry them; whatever they share stays `dev`.
 
 ## Partial: only what the pull request changes
 
-Only the changed service gets a copy. Everything else is the shared `dev` scope,
-so a migration never runs on `dev`'s database.
+Only the changed service gets a copy. Everything else is the shared `dev` scope.
+Never run a migration on `dev`'s database from a pull request.
 
 ### Container Apps
 
@@ -81,8 +82,16 @@ so a migration never runs on `dev`'s database.
 - Pin traffic to the live revision before the first pull request revision is
   deployed, so a deploy never becomes a cut-over. That order, and the traps
   around labels, are in `azure-blue-green-deploy`; don't restate them.
-- On close: remove the label, then deactivate the revision. A revision has no
-  tags, so the label name is the only marker the sweep can match.
+- **On every push** the pipeline deploys a new revision with the suffix
+  `pr<NUMBER>-<SHA>` (`--revision-suffix`), moves the label to it with
+  `revision label add` (see the trap in `azure-blue-green-deploy`), then
+  deactivates the pull request's previous revision. Without that step every push
+  leaves an active, unlabelled revision that keeps its replicas running and
+  counts towards the revision limit.
+- **On close:** remove the label, then deactivate every revision of the pull
+  request, found by the `pr<NUMBER>-` suffix, not only the labelled one. A
+  revision has no tags, so its label and its suffix are the only markers the
+  sweep can match.
 
 ### App Service and Functions slots
 
@@ -123,7 +132,9 @@ so a migration never runs on `dev`'s database.
   never point a preview at production.
 - **Previews are public.** Anyone with the URL can open them, even when the
   GitHub repository is private. Nothing sensitive goes in a preview, and it
-  never connects to real data.
+  never connects to real data. On the Standard plan, password protection can
+  cover the pre-production environments only; it is a light barrier, not a
+  reason to connect a preview to real data.
 - **The Free plan allows 3 preview environments, Standard 10.** More open pull
   requests than that fail to deploy a preview. Count them and flag it.
 - **Only GitHub Actions deployments get a preview per pull request.** With Azure
@@ -137,11 +148,15 @@ A destroy that fails, a closed event that never fires, or a deleted branch
 leaves per-PR resources billing. Propose a scheduled job, daily, that:
 
 1. Lists every resource and resource group tagged `ephemeral=true`, with its
-   `pullrequest` tag, and the labels `pr<NUMBER>` on Container Apps, and the
-   slots named `pr<NUMBER>`, since revisions carry no tags.
+   `pullrequest` tag, and the labels and revisions with the suffix `pr<NUMBER>-`
+   on Container Apps, and the slots named `pr<NUMBER>`, since revisions carry no
+   tags.
 2. Lists the open pull requests of the repository in `managedby`.
 3. Proposes deleting everything whose pull request is not open, resource groups
-   first.
+   first, and deactivating every revision of a closed pull request.
+4. Deletes the pull request's state key once its resource group is gone, never
+   before: without the group's resources the key can no longer be used to
+   destroy them.
 
 Make it fail closed: if the pull request list can't be read, or comes back empty
 because of an error, it deletes nothing. A resource is only a candidate when its

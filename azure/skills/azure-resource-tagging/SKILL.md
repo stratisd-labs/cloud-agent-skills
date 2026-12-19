@@ -142,7 +142,11 @@ their lists with the resource names; see [estate vocabulary][vocab] for those
 lists and why both come from the same variables.
 
 Back the IaC check with an Azure Policy assignment that denies a tag value
-outside the list, for whatever is created outside the IaC.
+outside the list, for whatever is created outside the IaC. For `environment`,
+the policy also allows the pattern `pr<NUMBER>` (a `like` condition on `pr*`
+next to the list), which no fixed list holds, and it leaves `pullrequest` out,
+since that tag has no list. A policy built from the list alone denies every
+per-PR resource.
 
 ## Gotchas
 

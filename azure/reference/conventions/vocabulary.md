@@ -78,6 +78,15 @@ In Terraform, take the pull request number as its own variable and build the
 environment from it, so a free-text `env` can't carry a wrong value:
 
 ```hcl
+variable "base_env" {
+  type = string
+  validation {
+    condition = contains(
+      ["dev01", "dev02", "dev", "stg", "prod", "global"], var.base_env)
+    error_message = "Add the environment to the list first."
+  }
+}
+
 variable "pr_number" {
   type    = number
   default = 0

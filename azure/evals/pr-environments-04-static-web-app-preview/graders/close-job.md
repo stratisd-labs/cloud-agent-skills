@@ -5,4 +5,4 @@ match: contains
 flags: i
 ---
 
-close
+action\W{0,6}close
