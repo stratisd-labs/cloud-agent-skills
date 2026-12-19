@@ -83,8 +83,9 @@ Never run a migration on `dev`'s database from a pull request.
   deployed, so a deploy never becomes a cut-over. That order, and the traps
   around labels, are in `azure-blue-green-deploy`; don't restate them.
 - **On every push** the pipeline deploys a new revision with the suffix
-  `pr<NUMBER>-<SHA>` (`--revision-suffix`), moves the label to it with
-  `revision label add` (see the trap in `azure-blue-green-deploy`), then
+  `pr<NUMBER>-<SHORT_SHA>` (`--revision-suffix`, the first 7 characters of the
+  commit, since a full SHA overruns the revision name limit), moves the label to
+  it with `revision label add` (see the trap in `azure-blue-green-deploy`), then
   deactivates the pull request's previous revision. Without that step every push
   leaves an active, unlabelled revision that keeps its replicas running and
   counts towards the revision limit.
@@ -145,16 +146,17 @@ Never run a migration on `dev`'s database from a pull request.
 ## The sweep
 
 A destroy that fails, a closed event that never fires, or a deleted branch
-leaves per-PR resources billing. Propose a scheduled job, daily, that:
+leaves per-PR resources billing. Propose a scheduled job, run daily, with these
+steps:
 
-1. Lists every resource and resource group tagged `ephemeral=true`, with its
+1. List every resource and resource group tagged `ephemeral=true`, with its
    `pullrequest` tag, and the labels and revisions with the suffix `pr<NUMBER>-`
    on Container Apps, and the slots named `pr<NUMBER>`, since revisions carry no
    tags.
-2. Lists the open pull requests of the repository in `managedby`.
-3. Proposes deleting everything whose pull request is not open, resource groups
+2. List the open pull requests of the repository in `managedby`.
+3. Propose deleting everything whose pull request is not open, resource groups
    first, and deactivating every revision of a closed pull request.
-4. Deletes the pull request's state key once its resource group is gone, never
+4. Delete the pull request's state key once its resource group is gone, never
    before: without the group's resources the key can no longer be used to
    destroy them.
 
