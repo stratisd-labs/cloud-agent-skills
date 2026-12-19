@@ -14,8 +14,7 @@ Propose the environments a product needs; never create anything. Output the
 layout as described in the Output section, in neutral terms, and let the human
 or a cloud plugin build it.
 
-Learn already covers the baseline. Read this through the Learn MCP instead of
-restating it:
+Microsoft Learn already covers the baseline, so this skill doesn't restate it:
 
 - [Optimize environment costs][waf-co08]: what development, testing, staging and
   production are for, and how closely preproduction should match production.
