@@ -5,7 +5,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/). Each release is tagged
 `environments--vX.Y.Z`.
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-20
 
 ### Added
 

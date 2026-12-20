@@ -5,7 +5,7 @@ All notable changes to the `azure` plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Each release is tagged
 `azure--vX.Y.Z`.
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-12-20
 
 ### Added
 
