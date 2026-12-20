@@ -5,6 +5,37 @@ All notable changes to the `azure` plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Each release is tagged
 `azure--vX.Y.Z`.
 
+## [3.0.0] - Unreleased
+
+### Added
+
+- `azure-pr-environments` skill: per-PR environments on Azure, once
+  `environments-choose-shape` has chosen full or partial. A full environment
+  gets its own resource group and its own state key, destroyed on close before
+  the key is deleted. A partial one is a Container Apps revision labelled
+  `pr<NUMBER>`, or an App Service or Functions slot per pull request, with the
+  slot limit of each tier and what happens when open pull requests outnumber
+  slots. Static Web Apps previews run end-to-end tests against the preview URL,
+  say how a preview finds its backend, and warn that preview URLs are public and
+  capped at 3 on the Free plan and 10 on Standard. A daily sweep deletes per-PR
+  resources whose pull request is closed, and fails closed.
+- Environment value `pr<NUMBER>`, such as `pr123`, for the resources of one pull
+  request, with the tags `ephemeral=true` and `pullrequest=<NUMBER>` on per-PR
+  resources only. In a partial per-PR environment, only the copies made for the
+  pull request carry them; shared services stay `dev`. Estate vocabulary, the
+  naming length budgets (counted for the longest value, `pr12345`, at seven
+  characters) and both skills' Bicep snippets follow.
+
+### Changed
+
+- **BREAKING:** `release` is no longer an environment value. It's the definition
+  `stg` and `prod` are both built from, such as the module each calls with its
+  own values, and holds no resources, so nothing is named or tagged `release`. A
+  project that named resources `...-release-...` under 2.0.x keeps working by
+  writing `release` into its own convention (the Precedence rule), but the
+  skills no longer propose it. The naming length budgets are recounted without
+  the `release` column.
+
 ## [2.0.1] - 2026-12-19
 
 ### Changed

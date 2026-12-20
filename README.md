@@ -20,6 +20,7 @@ The `azure` plugin ships these skills:
 | `azure-blue-green-deploy` | Release through slots or revisions.      |
 | `azure-resource-naming`   | Name resources, resource groups, slots.  |
 | `azure-resource-tagging`  | Choose tags and audit them for cost.     |
+| `azure-pr-environments`   | Build an environment per pull request.   |
 
 Each one triggers on its own from the task you give the agent; you don't call
 them by name.
@@ -28,9 +29,9 @@ The `environments` plugin is cross-cloud. It decides which environments a
 product needs from the size of its team, before any cloud is involved, and
 leaves building them to a cloud plugin:
 
-| Skill                       | Use it to                                     |
-| --------------------------- | --------------------------------------------- |
-| `environments-choose-shape` | Choose the environments a team needs by size. |
+| Skill                       | Use it to                                      |
+| --------------------------- | ---------------------------------------------- |
+| `environments-choose-shape` | Choose a team's environments, and per-PR ones. |
 
 It needs no MCP server, CLI or sign-in.
 

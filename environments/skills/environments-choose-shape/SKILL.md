@@ -80,14 +80,48 @@ What each environment is for:
   earns its place.
 - **6 to 15:** several features are in test at once, and people queue for a
   single dev environment. One dev environment per work stream that tests at the
-  same time, at least two, all from one definition. If the IaC can stand up a
-  whole environment in minutes, offer the alternative: one short-lived
-  environment per feature branch, created when the branch opens and destroyed
-  when it merges. It costs less and can't drift, but needs that automation
-  first.
+  same time, at least two, all from one definition. Numbered dev environments
+  stay the default. When the IaC is fast and isolated enough, also offer per-PR
+  environments; see Per-PR environments below, which picks the option.
 - **More than 15, or tens of services:** the shape depends on how the teams and
   services are split, which this skill doesn't model yet. Say so, and ask how
   the teams and services divide before proposing anything.
+
+## Per-PR environments
+
+A per-PR environment is created for one pull request and destroyed with it, so
+it can't drift and costs nothing between changes. It sits beside the numbered
+dev environments and never replaces `stg` or `prod`. Offer one of three options,
+chosen by what limits it, never by a count of services:
+
+- **Full:** a fresh environment can be created in 15 minutes or less, and every
+  dependency (data, identity, messaging) can be created or seeded for each PR.
+- **Partial:** a full copy is too slow or costly, but services deploy on their
+  own, traffic can be routed to a PR's copy by header or by service discovery,
+  and test data can be kept apart. Only the services the PR changes are
+  deployed; the rest stay in `dev`.
+- **None:** services can't deploy on their own, or shared state (data, identity,
+  messaging) can't be isolated per PR. Numbered dev environments stay the
+  default for 6 to 15 people.
+
+The 15 minutes is the limit a full environment has to meet: past it, people stop
+waiting for it and merge without it. Always say which limit ruled the other
+options out, so the human can fix that limit, not argue with the option.
+
+For all three:
+
+- **Lifecycle:** created when the PR opens or is marked ready, updated on every
+  push, destroyed when it closes or merges. A daily sweep removes what a failed
+  destroy left behind: anything per-PR whose PR is closed.
+- **What stays shared:** IaC state and pipeline identities in `global`, and the
+  services every per-PR environment uses in `dev`, as the numbered environments
+  do today.
+- **Data:** synthetic, seeded data only, never a copy of production. A partial
+  environment that uses `dev`'s shared database never runs migrations on it: a
+  change with a migration needs a full environment, or waits for `dev`.
+- **Security:** a per-PR environment never gets production secrets or
+  identities, and nothing in it connects to real data, because a preview can be
+  public.
 
 ## Gotchas
 
@@ -101,6 +135,10 @@ What each environment is for:
   a data move. Say so when a team crosses from 5 to 6.
 - **Never deploy production by hand.** Not for a solo developer, not for an
   urgent fix. The pipeline is the only path, so every deployment is the same.
+- **Don't offer a full copy because the product is small on paper.** What
+  decides it is how long a fresh environment takes and whether each dependency
+  can be created per PR, not the number of services. A small product with a
+  database that can't be seeded per PR gets partial or none.
 - **Count deployers, not headcount.** A company of fifty with three people on
   the product is a team of 3.
 
@@ -112,17 +150,20 @@ Give, in order:
 2. **Tier**, and the environments and shared scopes, as a table. Say that
    production is deployed only by its pipeline.
 3. **For 6 to 15:** the number of numbered dev environments, from the work
-   streams that test at once, and the reason. Offer per-branch environments when
-   the IaC can create one in minutes.
-4. **What changes next:** which tier the team moves to as it grows, and what
+   streams that test at once, and the reason. Offer per-PR environments when the
+   Per-PR environments section allows one.
+4. **Per-PR option**, when it was offered or asked for: full, partial or none,
+   and the limit that picked it. For none, say what blocks it. State the
+   lifecycle, the data rule and that the sweep exists.
+5. **What changes next:** which tier the team moves to as it grows, and what
    moving costs, such as renaming `dev` to `dev01`.
-5. **Next step:** point to the cloud plugin that builds the layout. Don't name
+6. **Next step:** point to the cloud plugin that builds the layout. Don't name
    cloud resources, tiers or commands here.
 
 Flag these as blockers, not notes: no team size, a team of more than 15, and an
 existing layout that the project defines and the task would contradict.
 
-Last verified: 2026-10-25
+Last verified: 2026-12-19
 
 [waf-co08]:
   https://learn.microsoft.com/azure/well-architected/cost-optimization/optimize-environment-costs
