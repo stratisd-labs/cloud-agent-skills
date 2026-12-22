@@ -83,6 +83,10 @@ jobs:
       id-token: write
       # Lets Claude read CI results on PRs.
       actions: read
+    env:
+      # Strips the Anthropic, cloud and GitHub Actions secrets from the environment of the commands
+      # Claude runs (best effort; see the action's docs/security.md).
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
     steps:
       # Full history: commitlint and diffs run against the merge base with
       # main.
@@ -93,6 +97,25 @@ jobs:
       # Installs the pinned maintainer tools so Claude can run the same checks
       # as CI (format, Markdown lint, tests, commitlint) before pushing.
       - uses: ./.github/actions/setup
+
+      # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB makes Claude Code run every command in a sandbox, which needs
+      # bubblewrap and socat. Without them each command fails, yet the job passes with nothing done.
+      # Same commands as the action's own install step, which only runs with `allowed_non_write_users`
+      # (unpinned like there: the runner's Ubuntu archive drops old versions). Unlike there, a failed
+      # install fails the job.
+      - name: Install the sandbox dependencies
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap socat && break
+            echo "apt-get attempt $i failed, retrying..."
+            sleep 5
+          done
+          command -v bwrap
+          command -v socat
+          # Ubuntu 24.04+ restricts the unprivileged user namespaces bubblewrap needs.
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
 
       - uses: anthropics/claude-code-action@v1
         with:
